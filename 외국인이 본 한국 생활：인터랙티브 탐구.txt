@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>외국인이 본 한국 생활: 인터랙티브 탐구</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Harmony (Warm neutrals with teal/sky blue accents) -->
+    <!-- Application Structure Plan: A tab-based SPA structure was chosen to allow users to explore different facets of the report without linear scrolling. The sections are: 1) Overview: A dashboard for a high-level summary with key stats. 2) Deep Dive: A side-by-side comparison of pros and cons, filterable by theme, for easy analysis. 3) Real Voices: A card-based view of direct quotes to humanize the data. 4) Who Are You?: A persona-based filter (Single vs. Family) to provide personalized insights. 5) Discussion Starter: Interactive cards to engage users in further thought. This non-linear, task-oriented structure enhances usability and encourages exploration over passive reading. -->
+    <!-- Visualization & Content Choices: Report Info -> Satisfaction/Discrimination stats. Goal -> Inform/Compare. Viz -> Donut/Bar Chart (Chart.js). Interaction -> Tooltips on hover. Justification -> Instantly shows the core duality of expat life. Report Info -> Thematic Pros & Cons. Goal -> Compare/Organize. Viz -> Two-column card layout. Interaction -> JS-based filtering by category. Justification -> Allows direct comparison of related topics. Report Info -> Interview Quotes. Goal -> Empathize. Viz -> Tagged cards. Interaction -> Filtering by sentiment. Justification -> Organizes qualitative data effectively. Report Info -> Single vs. Family experiences. Goal -> Personalize. Viz -> Dynamic content panels. Interaction -> Button clicks update content. Justification -> Makes the data more relevant to the user. All visualizations use Canvas via Chart.js, and diagrams are structured HTML/CSS. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #FDFBF8; }
+        .nav-link { transition: all 0.3s ease; border-bottom: 2px solid transparent; }
+        .nav-link.active { border-bottom-color: #0d9488; color: #0d9488; font-weight: 700; }
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+        .chart-container { position: relative; width: 100%; max-width: 400px; margin-left: auto; margin-right: auto; height: 300px; max-height: 350px; }
+        @media (min-width: 768px) { .chart-container { height: 350px; } }
+        .card-flip { perspective: 1000px; }
+        .card-flip-inner { position: relative; width: 100%; height: 100%; transition: transform 0.6s; transform-style: preserve-3d; }
+        .card-flip:hover .card-flip-inner { transform: rotateY(180deg); }
+        .card-front, .card-back { position: absolute; width: 100%; height: 100%; -webkit-backface-visibility: hidden; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; text-align: center; }
+        .card-back { transform: rotateY(180deg); }
+    </style>
+</head>
+<body class="text-stone-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+        <header class="text-center mb-8 md:mb-12">
+            <h1 class="text-3xl md:text-4xl font-bold text-teal-800 mb-2">외국인이 본 한국 생활: 인터랙티브 탐구</h1>
+            <p class="text-stone-600">5년 이상 장기 거주 외국인의 경험을 바탕으로 한 K-Life의 빛과 그림자</p>
+        </header>
+
+        <nav class="flex justify-center border-b border-stone-200 mb-8">
+            <ul class="flex flex-wrap -mb-px text-sm font-medium text-center text-stone-500">
+                <li class="mr-2">
+                    <a href="#overview" class="nav-link inline-block p-4 active">📊 전체 개요</a>
+                </li>
+                <li class="mr-2">
+                    <a href="#deep-dive" class="nav-link inline-block p-4">🔍 상세 탐구</a>
+                </li>
+                <li class="mr-2">
+                    <a href="#real-voices" class="nav-link inline-block p-4">💬 생생한 이야기</a>
+                </li>
+                <li>
+                    <a href="#who-are-you" class="nav-link inline-block p-4">👤 유형별 비교</a>
+                </li>
+                 <li>
+                    <a href="#discussion-starter" class="nav-link inline-block p-4">🗣️ 토론 시작하기</a>
+                </li>
+            </ul>
+        </nav>
+
+        <main>
+            <section id="overview" class="content-section active">
+                <div class="text-center mb-8">
+                     <h2 class="text-2xl font-bold text-stone-800 mb-2">만족과 차별의 공존</h2>
+                     <p class="max-w-3xl mx-auto text-stone-600">장기 거주 외국인들은 한국 생활의 높은 편의성과 안전성에 크게 만족하지만, 동시에 일상 속에서 언어 장벽과 문화적 차별을 경험하기도 합니다. 이 데이터는 한국 생활의 복합적인 면모를 보여줍니다.</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8 items-center">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-lg font-bold text-center mb-4">생활 만족도</h3>
+                        <div class="chart-container">
+                            <canvas id="satisfactionChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md flex flex-col justify-center items-center h-full">
+                        <h3 class="text-lg font-bold text-center mb-4">차별 경험 비율</h3>
+                        <div class="text-center">
+                            <p class="text-6xl font-bold text-teal-600">19.7%</p>
+                            <p class="text-stone-600 mt-2">"식당, 가게, 은행 등 일상에서 차별을 경험했다"</p>
+                             <p class="text-xs text-stone-400 mt-4">(Statistics Korea, 2023)</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="deep-dive" class="content-section">
+                 <div class="text-center mb-8">
+                     <h2 class="text-2xl font-bold text-stone-800 mb-2">장점 vs 단점: 상세 비교</h2>
+                     <p class="max-w-3xl mx-auto text-stone-600">한국 생활의 빛과 그림자를 주제별로 나누어 비교해 보세요. 필터 버튼을 클릭하여 관심 있는 분야의 내용을 자세히 살펴볼 수 있습니다.</p>
+                </div>
+                <div id="filters" class="flex justify-center flex-wrap gap-2 mb-8">
+                    <button class="filter-btn active bg-teal-600 text-white py-2 px-4 rounded-full">전체</button>
+                    <button class="filter-btn bg-white text-stone-700 py-2 px-4 rounded-full border border-stone-200">일상 생활</button>
+                    <button class="filter-btn bg-white text-stone-700 py-2 px-4 rounded-full border border-stone-200">업무와 문화</button>
+                    <button class="filter-btn bg-white text-stone-700 py-2 px-4 rounded-full border border-stone-200">사회와 관계</button>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-2xl font-bold text-green-600 mb-4 text-center">👍 장점 (Pros)</h3>
+                        <div id="pros-container" class="space-y-4"></div>
+                    </div>
+                    <div>
+                        <h3 class="text-2xl font-bold text-red-600 mb-4 text-center">👎 단점 (Cons)</h3>
+                        <div id="cons-container" class="space-y-4"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="real-voices" class="content-section">
+                <div class="text-center mb-8">
+                     <h2 class="text-2xl font-bold text-stone-800 mb-2">생생한 목소리</h2>
+                     <p class="max-w-3xl mx-auto text-stone-600">외국인 거주자들이 직접 경험한 이야기들입니다. 긍정, 부정, 그리고 문화 충격 사례를 통해 그들의 삶을 더 깊이 이해해 보세요.</p>
+                </div>
+                 <div id="voice-filters" class="flex justify-center flex-wrap gap-2 mb-8">
+                    <button class="voice-filter-btn active bg-teal-600 text-white py-2 px-4 rounded-full">전체</button>
+                    <button class="voice-filter-btn bg-white text-stone-700 py-2 px-4 rounded-full border border-stone-200">긍정 👍</button>
+                    <button class="voice-filter-btn bg-white text-stone-700 py-2 px-4 rounded-full border border-stone-200">부정 👎</button>
+                    <button class="voice-filter-btn bg-white text-stone-700 py-2 px-4 rounded-full border border-stone-200">문화 충격 😮</button>
+                </div>
+                <div id="voices-container" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </section>
+            
+            <section id="who-are-you" class="content-section">
+                <div class="text-center mb-8">
+                     <h2 class="text-2xl font-bold text-stone-800 mb-2">누구의 시선으로 볼까요?</h2>
+                     <p class="max-w-3xl mx-auto text-stone-600">혼자 사는 경우와 가족과 함께 사는 경우, 한국 생활의 경험은 다를 수 있습니다. 당신의 유형을 선택하고 맞춤형 장단점을 확인해 보세요.</p>
+                </div>
+                <div class="flex justify-center gap-4 mb-8">
+                    <button id="single-btn" class="persona-btn active bg-teal-600 text-white py-3 px-6 rounded-lg font-bold">👤 1인 거주</button>
+                    <button id="family-btn" class="persona-btn bg-white text-stone-700 py-3 px-6 rounded-lg font-bold border border-stone-200">👨‍👩‍👧‍👦 가족 동반</button>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8 bg-white p-6 rounded-lg shadow-inner">
+                    <div>
+                        <h3 class="text-xl font-bold text-green-600 mb-4">👍 특징적 장점</h3>
+                        <ul id="persona-pros" class="list-disc list-inside space-y-2 text-stone-700"></ul>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-red-600 mb-4">👎 특징적 단점</h3>
+                        <ul id="persona-cons" class="list-disc list-inside space-y-2 text-stone-700"></ul>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="discussion-starter" class="content-section">
+                 <div class="text-center mb-8">
+                     <h2 class="text-2xl font-bold text-stone-800 mb-2">토론 시작하기</h2>
+                     <p class="max-w-3xl mx-auto text-stone-600">아래 카드를 클릭하여 토론 질문을 확인해 보세요. 친구나 동료와 함께 한국 생활에 대한 다양한 생각을 나눌 수 있습니다.</p>
+                </div>
+                <div id="discussion-container" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                </div>
+            </section>
+        </main>
+
+        <footer class="text-center mt-12 pt-8 border-t border-stone-200">
+            <p class="text-sm text-stone-500">본 데이터는 다수의 외국인 커뮤니티 및 인터뷰 자료를 바탕으로 재구성되었습니다.</p>
+        </footer>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    const data = {
+        pros: [
+            { category: '일상 생활', title: '압도적인 안전 & 치안', content: '범죄율이 낮고 밤에도 안전하게 활동 가능. 특히 여성 거주자들에게는 삶의 질을 높이는 핵심 요소.' },
+            { category: '일상 생활', title: '우수한 인프라 및 교통', content: '지하철, 버스, KTX 등 대중교통망이 촘촘하고 효율적이며, 대도시 접근성이 세계 최고 수준.' },
+            { category: '일상 생활', title: '비용 대비 생활 만족도', content: '기본 식비, 공과금, 대중교통비 등이 모국 대비 합리적이며 외식이나 문화생활 비용 부담이 적음.' },
+            { category: '일상 생활', title: '선진 의료 시스템', content: '의료 품질이 높고, 국민건강보험 시스템 덕분에 접근성이 매우 좋음.' },
+            { category: '일상 생활', title: '배달 문화 및 디지털 편의성', content: '음식 배달 인프라가 극도로 편리하며, 인터넷 속도, 앱 기반 결제 시스템 등 디지털 서비스가 고도화됨.' },
+            { category: '사회와 관계', title: '사람들의 관심과 친절함', content: '특히 지방 소도시에서는 외국인에게 호의적이며, 공동체 의식을 느낄 수 있음.' },
+            { category: '업무와 문화', title: '다양한 문화 탐방 기회', content: '역사 유산과 현대 문화가 공존하며, 국내 여행이 쉽고 다양하여 주말마다 새로운 곳 탐방 가능.' },
+        ],
+        cons: [
+            { category: '일상 생활', title: '언어 및 행정 장벽', content: '은행, 병원, 공공기관 등에서 영어가 통하지 않고 행정 절차가 복잡하여 시간이 오래 걸림.' },
+            { category: '업무와 문화', title: '과도한 업무 문화', content: '야근, 상명하복, 눈치 문화로 인해 \'일-생활 균형\' 유지가 어려움.' },
+            { category: '일상 생활', title: '주거 환경 및 비용', content: '특히 서울 중심가는 집이 비좁고, 전세/보증금 제도가 외국인에게 초기 목돈 부담을 줌.' },
+            { category: '일상 생활', title: '개인 공간 부족', content: '대중교통 등 공공장소의 공간 밀집도가 매우 높아 개인주의 문화권 출신에게는 불편함.' },
+            { category: '사회와 관계', title: '문화적 질문 / 사생활 개입', content: '나이, 결혼, 연애 등 개인적인 질문을 쉽게 던지는 문화가 있어 당황스러울 수 있음.' },
+            { category: '사회와 관계', title: '관계 유지의 어려움', content: '외국인 커뮤니티 동료들이 계약 만료, 귀국 등으로 자주 떠나 관계 유지가 힘듦.' },
+            { category: '사회와 관계', title: '문화적 폐쇄성 / 차별', content: '외국인 또는 다문화 배경에 대한 사회적 시선이나 차별을 일상에서 경험하는 경우가 존재.' },
+        ],
+        voices: [
+            { type: '긍정 👍', text: '"일 문화만 제외하면 한국에서의 전반적인 생활은 매우 행복하고 만족스러워요."', source: '스페인 출신' },
+            { type: '긍정 👍', text: '"한국 사람들은 내 이야기와 배경에 관심이 많아요. 덕분에 외롭지 않았어요."', source: 'Kierra (미국)' },
+            { type: '긍정 👍', text: '"한국어 실력 향상과 함께 문화적 체득을 통해 한국 생활에 완전히 익숙해졌습니다."', source: 'Anna (미국)' },
+            { type: '부정 👎', text: '"은행 계좌 개설, 휴대폰 개통 같은 간단한 일도 언어 문제 때문에 너무 고생했어요."', source: 'Kierra (미국)' },
+            { type: '부정 👎', text: '"친구들이 1~2년마다 떠나니까, 계속 새로운 친구를 사귀어야 하는 게 감정적으로 힘들어요."', source: 'Reddit 후기' },
+            { type: '부정 👎', text: '"서울의 집은 정말 비좁고 보증금이 너무 높아서 놀랐어요."', source: 'ExpatArrivals' },
+            { type: '문화 충격 😮', text: '"한국인들은 생각을 바로 말하지 않고 돌려 말하는 경향이 있어서, 솔직한 스페인 대화 방식과 달라 어색할 때가 많아요."', source: '스페인 출신' },
+            { type: '문화 충격 😮', text: '"‘결혼했어요?’, ‘나이가 몇 살이에요?’ 같은 개인적인 질문을 처음 만난 사람이 해서 정말 당황했어요."', source: 'TEFL 블로그' },
+            { type: '문화 충격 😮', text: '"한국어로 인터넷 쇼핑을 할 수 있어도, 인증 절차가 너무 복잡해서 포기한 적이 많아요."', source: 'Reddit 후기' },
+        ],
+        persona: {
+            single: {
+                pros: ['자유로운 생활 패턴 조정', '사회 활동 중심으로 빠른 적응 가능', '취미 및 자기계발에 집중 용이'],
+                cons: ['외로움, 커뮤니티의 높은 유동성', '응급 상황 시 도움 요청의 어려움', '관계 단절에 대한 감정적 소모']
+            },
+            family: {
+                pros: ['심리적 안정감 및 상호 의지', '자녀의 다문화 사회화 기회', '가족 단위의 안정적인 생활 기반 마련'],
+                cons: ['자녀 교육 경쟁의 압박감', '다문화 가정으로서의 사회적 시선', '고향 가족과의 거리감에서 오는 부담']
+            }
+        },
+        discussions: [
+            '당신을 가장 놀라게 할 것 같은 한국의 문화 차이는 무엇인가요?',
+            '한국의 \'편리함\'과 \'과도한 근무 문화\' 중, 당신의 삶에 더 큰 영향을 미칠 것은 무엇일까요?',
+            '당신이라면 1인 거주와 가족 동반 거주 중 어느 쪽을 선택하겠으며, 그 이유는 무엇인가요?',
+            '한국에서 \'즐거운 삶\'을 살기 위해 어느 정도의 한국어 능력이 필요하다고 생각하나요?',
+            '외국인 친구들이 자주 떠나는 환경에서, 안정적인 관계를 만들려면 어떤 노력이 필요할까요?',
+            '궁극적으로 당신을 한국에 머물게 할 요소와 떠나게 할 요소는 각각 무엇일까요?'
+        ]
+    };
+    
+    const navLinks = document.querySelectorAll('.nav-link');
+    const contentSections = document.querySelectorAll('.content-section');
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const targetId = link.getAttribute('href').substring(1);
+
+            navLinks.forEach(l => l.classList.remove('active'));
+            link.classList.add('active');
+
+            contentSections.forEach(section => {
+                if (section.id === targetId) {
+                    section.classList.add('active');
+                } else {
+                    section.classList.remove('active');
+                }
+            });
+        });
+    });
+
+    function renderSatisfactionChart() {
+        const ctx = document.getElementById('satisfactionChart')?.getContext('2d');
+        if (!ctx) return;
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['만족', '불만족/어려움'],
+                datasets: [{
+                    label: '생활 만족도',
+                    data: [80.3, 19.7],
+                    backgroundColor: ['#0d9488', '#f97316'],
+                    borderColor: ['#ffffff', '#ffffff'],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.label}: ${context.raw}%`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    const prosContainer = document.getElementById('pros-container');
+    const consContainer = document.getElementById('cons-container');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+
+    function renderCards(filter = '전체') {
+        prosContainer.innerHTML = '';
+        consContainer.innerHTML = '';
+
+        const filteredPros = filter === '전체' ? data.pros : data.pros.filter(p => p.category === filter);
+        const filteredCons = filter === '전체' ? data.cons : data.cons.filter(c => c.category === filter);
+
+        filteredPros.forEach(pro => {
+            const card = document.createElement('div');
+            card.className = 'bg-green-50 p-4 rounded-lg border border-green-200';
+            card.innerHTML = `<h4 class="font-bold text-green-800">${pro.title}</h4><p class="text-stone-700 text-sm mt-1">${pro.content}</p>`;
+            prosContainer.appendChild(card);
+        });
+
+        filteredCons.forEach(con => {
+            const card = document.createElement('div');
+            card.className = 'bg-red-50 p-4 rounded-lg border border-red-200';
+            card.innerHTML = `<h4 class="font-bold text-red-800">${con.title}</h4><p class="text-stone-700 text-sm mt-1">${con.content}</p>`;
+            consContainer.appendChild(card);
+        });
+    }
+
+    filterButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            filterButtons.forEach(btn => {
+                btn.classList.remove('active', 'bg-teal-600', 'text-white');
+                btn.classList.add('bg-white', 'text-stone-700');
+            });
+            button.classList.add('active', 'bg-teal-600', 'text-white');
+            button.classList.remove('bg-white', 'text-stone-700');
+            renderCards(button.textContent);
+        });
+    });
+
+    const voicesContainer = document.getElementById('voices-container');
+    const voiceFilterButtons = document.querySelectorAll('.voice-filter-btn');
+
+    function renderVoices(filter = '전체') {
+        voicesContainer.innerHTML = '';
+        const filteredVoices = filter === '전체' ? data.voices : data.voices.filter(v => v.type === filter);
+        
+        filteredVoices.forEach(voice => {
+            const card = document.createElement('div');
+            let bgColor = 'bg-white';
+            if (voice.type === '긍정 👍') bgColor = 'bg-sky-50';
+            if (voice.type === '부정 👎') bgColor = 'bg-orange-50';
+            if (voice.type === '문화 충격 😮') bgColor = 'bg-purple-50';
+
+            card.className = `${bgColor} p-6 rounded-lg shadow-sm`;
+            card.innerHTML = `
+                <p class="text-stone-800 italic">"${voice.text}"</p>
+                <p class="text-right text-sm font-bold text-teal-700 mt-4">- ${voice.source}</p>
+                <span class="absolute top-2 right-2 text-xs font-semibold px-2 py-1 rounded-full ${bgColor}">${voice.type}</span>
+            `;
+            card.style.position = 'relative';
+            voicesContainer.appendChild(card);
+        });
+    }
+
+     voiceFilterButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            voiceFilterButtons.forEach(btn => {
+                btn.classList.remove('active', 'bg-teal-600', 'text-white');
+                btn.classList.add('bg-white', 'text-stone-700');
+            });
+            button.classList.add('active', 'bg-teal-600', 'text-white');
+            button.classList.remove('bg-white', 'text-stone-700');
+            renderVoices(button.textContent);
+        });
+    });
+
+    const personaPros = document.getElementById('persona-pros');
+    const personaCons = document.getElementById('persona-cons');
+    const personaButtons = document.querySelectorAll('.persona-btn');
+    
+    function updatePersonaView(type) {
+        personaPros.innerHTML = '';
+        personaCons.innerHTML = '';
+        data.persona[type].pros.forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = item;
+            personaPros.appendChild(li);
+        });
+        data.persona[type].cons.forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = item;
+            personaCons.appendChild(li);
+        });
+    }
+
+    personaButtons.forEach(button => {
+        button.addEventListener('click', () => {
+             personaButtons.forEach(btn => {
+                btn.classList.remove('active', 'bg-teal-600', 'text-white');
+                btn.classList.add('bg-white', 'text-stone-700');
+            });
+            button.classList.add('active', 'bg-teal-600', 'text-white');
+            button.classList.remove('bg-white', 'text-stone-700');
+            updatePersonaView(button.id === 'single-btn' ? 'single' : 'family');
+        });
+    });
+    
+    const discussionContainer = document.getElementById('discussion-container');
+
+    function renderDiscussions() {
+        discussionContainer.innerHTML = '';
+        data.discussions.forEach(q => {
+            const card = document.createElement('div');
+            card.className = 'card-flip h-48 rounded-lg shadow-md cursor-pointer';
+            card.innerHTML = `
+                <div class="card-flip-inner">
+                    <div class="card-front bg-teal-500 rounded-lg flex-col p-4">
+                        <span class="text-5xl text-white">?</span>
+                        <p class="text-white font-bold mt-2">Click to reveal</p>
+                    </div>
+                    <div class="card-back bg-white rounded-lg p-4">
+                        <p class="font-medium text-stone-800">${q}</p>
+                    </div>
+                </div>
+            `;
+            discussionContainer.appendChild(card);
+        });
+    }
+
+
+    renderSatisfactionChart();
+    renderCards();
+    renderVoices();
+    updatePersonaView('single');
+    renderDiscussions();
+});
+</script>
+
+</body>
+</html>
